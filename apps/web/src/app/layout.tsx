@@ -21,9 +21,12 @@ async function Navbar() {
         <span className="brand-mark">B</span><span>BRX<span className="brand-light">LIVE</span></span>
       </Link>
       <nav className="nav-links" aria-label="Main navigation">
+        <Link href="/search">Search</Link>
+        <Link href="/explore">Explore</Link>
         {user ? (
           <>
             <Link href="/home">Home</Link>
+            <Link href="/go-live">Go live</Link>
             <Link href="/profile">Profile</Link>
             <span className="nav-email">{user.email}</span>
             <form action={logout}><button className="button button-quiet button-small" type="submit">Log out</button></form>
@@ -40,7 +43,7 @@ function NavbarFallback() {
   return (
     <header className="topbar">
       <Link className="brand" href="/login" aria-label="BRX Live home"><span className="brand-mark">B</span><span>BRX<span className="brand-light">LIVE</span></span></Link>
-      <nav className="nav-links" aria-label="Main navigation"><Link href="/login">Log in</Link><Link className="button button-small" href="/signup">Get started</Link></nav>
+      <nav className="nav-links" aria-label="Main navigation"><Link href="/search">Search</Link><Link href="/explore">Explore</Link><Link href="/login">Log in</Link><Link className="button button-small" href="/signup">Get started</Link></nav>
     </header>
   );
 }

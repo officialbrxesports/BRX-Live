@@ -22,7 +22,9 @@ export async function updateSession(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const isProtected = request.nextUrl.pathname.startsWith("/home") ||
-    request.nextUrl.pathname.startsWith("/profile");
+    request.nextUrl.pathname.startsWith("/profile") ||
+    request.nextUrl.pathname.startsWith("/go-live") ||
+    request.nextUrl.pathname.startsWith("/live/");
 
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
