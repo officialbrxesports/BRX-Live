@@ -1,4 +1,4 @@
-import { ForbiddenException, HttpException, Injectable, NotFoundException, OnModuleDestroy, OnModuleInit, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, HttpException, Injectable, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import { randomUUID } from 'node:crypto';
@@ -48,7 +48,7 @@ export class StreamsService implements OnModuleInit, OnModuleDestroy {
   async end(userId: string, id: string) {
     const stream = await this.getStream(id);
     if (stream.host_id !== userId) throw new ForbiddenException('Only the stream host can end this stream.');
-    if (stream.status === 'live') { await this.markEnded(stream.room_name); try { await this.roomService.deleteRoom(stream.room_name); } catch { /* State was ended in Supabase. */ } }
+    if (stream.status === 'live') { await this.markEnded(stream.room_name); await this.closeRoom(stream.room_name); }
     return { status: 'ended' };
   }
   async heartbeat(userId: string, id: string) {
@@ -71,9 +71,43 @@ export class StreamsService implements OnModuleInit, OnModuleDestroy {
     return this.token(stream, userId, stream.host_id === userId);
   }
   async endFromWebhook(roomName: string) { await this.markEnded(roomName); }
+  async endByStaff(streamId: string) {
+    const stream = await this.getStream(streamId);
+    if (stream.status === 'live') {
+      await this.markEnded(stream.room_name);
+      await this.closeRoom(stream.room_name);
+    }
+    return { status: 'ended' };
+  }
+  async endStreamsForUser(userId: string) {
+    const { data, error } = await this.supabase.client.from('streams').select('id,room_name').eq('host_id', userId).eq('status', 'live');
+    if (error) throw new UnauthorizedException('Could not find the user live stream.');
+    for (const stream of data ?? []) {
+      await this.markEnded(stream.room_name);
+      await this.closeRoom(stream.room_name);
+    }
+  }
+  async removeUserFromLiveRooms(userId: string) {
+    const { data, error } = await this.supabase.client.from('streams').select('room_name').eq('status', 'live');
+    if (error) throw new UnauthorizedException('Could not check live rooms for the banned user.');
+    for (const stream of data ?? []) {
+      try { await this.roomService.removeParticipant(stream.room_name, userId); }
+      catch (cause) {
+        const message = cause instanceof Error ? cause.message.toLowerCase() : '';
+        if (!message.includes('not found') && !message.includes('no participant')) throw new ServiceUnavailableException('The user is banned, but LiveKit room cleanup is incomplete.');
+      }
+    }
+  }
   private async markEnded(roomName: string) {
     const { error } = await this.supabase.client.from('streams').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('room_name', roomName).eq('status', 'live');
     if (error) throw new Error('Could not persist stream end state.');
+  }
+  private async closeRoom(roomName: string) {
+    try { await this.roomService.deleteRoom(roomName); }
+    catch (cause) {
+      const message = cause instanceof Error ? cause.message.toLowerCase() : '';
+      if (!message.includes('not found')) throw new ServiceUnavailableException('The stream ended in the database, but its LiveKit room could not be closed.');
+    }
   }
   private async sweepStaleStreams() {
     const cutoff = new Date(Date.now() - this.timeoutSeconds * 1000).toISOString();

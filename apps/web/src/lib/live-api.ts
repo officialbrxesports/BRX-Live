@@ -2,11 +2,11 @@ import { createClient } from '@/lib/supabase/client';
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || 'http://localhost:4000';
 
-export async function apiRequest<T>(path: string, body?: unknown): Promise<T> {
+export async function apiRequest<T>(path: string, body?: unknown, method: 'GET' | 'POST' | 'DELETE' = 'POST'): Promise<T> {
   const { data: { session } } = await createClient().auth.getSession();
   if (!session?.access_token) throw new Error('Sign in to access live streaming.');
   const response = await fetch(`${apiUrl}${path}`, {
-    method: 'POST',
+    method,
     headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

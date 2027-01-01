@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { SocialButtons } from "@/components/social-buttons";
 import { SetupNotice } from "@/app/auth/auth-form";
+import { ReportButton } from "@/components/report-button";
 
 type PageProps = { params: Promise<{ username: string }> };
 
@@ -58,6 +59,7 @@ export default async function CreatorPage({ params }: PageProps) {
             <Link href={`/u/${profile.username}/following`}><strong>{following.count ?? 0}</strong> Following</Link>
           </div>
           <SocialButtons creatorId={profile.id} username={profile.username} viewerId={user?.id ?? null} isFollowing={Boolean(followState.data)} isBlocked={Boolean(blockState.data)} />
+          {user?.id !== profile.id && <ReportButton type="user" targetId={profile.id} label="Report creator" />}
         </div>
       </article>
     </section>
