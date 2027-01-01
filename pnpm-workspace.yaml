@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+nodeLinker: hoisted
+strictDepBuilds: false
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+  supabase: true
+  "@swc/core": true

@@ -1,0 +1,12 @@
+{
+  "name": "brx-live",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api start:dev",
+    "dev:mobile": "pnpm --filter mobile start"
+  },
+  "devDependencies": {
+    "supabase": "^3.8.0"
+  }
+}
