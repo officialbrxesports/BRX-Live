@@ -99,12 +99,12 @@ export async function updateProfile(_state: ActionState, formData: FormData): Pr
 
   const username = field(formData, "username").toLowerCase();
   const displayName = field(formData, "display_name");
-  const bio = field(formData, "bio");
-  if (username && !/^[a-z0-9_]{3,30}$/.test(username)) {
-    return { message: "Username must be 3–30 characters: lowercase letters, numbers, or underscores.", error: true };
+  const bio = field(formData, "bio").replace(/\r\n/g, "\n");
+  if (username && !/^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{3,30}$/.test(username)) {
+    return { message: "Username must be 3–30 characters: lowercase letters, numbers, _ or . (no dot at the start or end).", error: true };
   }
-  if (displayName.length > 80) return { message: "Display name must be 80 characters or fewer.", error: true };
-  if (bio.length > 300) return { message: "Bio must be 300 characters or fewer.", error: true };
+  if ([...displayName].length > 80) return { message: "Display name must be 80 characters or fewer.", error: true };
+  if ([...bio].length > 500) return { message: "Bio must be 500 characters or fewer.", error: true };
 
   const avatar = formData.get("avatar");
   let avatarUrl: string | undefined;

@@ -13,7 +13,7 @@ export type Creator = {
 
 export function CreatorCard({ creator }: { creator: Creator }) {
   const name = creator.display_name || `@${creator.username}`;
-  const initial = (creator.display_name || creator.username).slice(0, 1).toUpperCase();
+  const initial = Array.from<string>(creator.display_name || creator.username)[0].toUpperCase();
   return (
     <article className="creator-card">
       <Link className="creator-avatar" href={`/u/${creator.username}`} aria-label={`View ${name}'s profile`}>

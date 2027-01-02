@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { Linkified } from "@/components/linkified";
 import { SocialButtons } from "@/components/social-buttons";
 import { SetupNotice } from "@/app/auth/auth-form";
 import { ReportButton } from "@/components/report-button";
@@ -40,7 +41,7 @@ export default async function CreatorPage({ params }: PageProps) {
   }
 
   const name = profile.display_name || `@${profile.username}`;
-  const initial = (profile.display_name || profile.username).slice(0, 1).toUpperCase();
+  const initial = Array.from<string>(profile.display_name || profile.username)[0].toUpperCase();
   return (
     <section className="creator-page">
       <Link className="text-link creator-back" href="/explore">← Explore creators</Link>
@@ -53,7 +54,7 @@ export default async function CreatorPage({ params }: PageProps) {
           <h1>{name}</h1>
           <p className="creator-handle">@{profile.username}</p>
           {liveStream && <Link className="live-pill creator-live-link" href={`/live/${liveStream.id}`}>LIVE · Watch now</Link>}
-          <p className="creator-bio">{profile.bio || "This creator hasn’t added a bio yet."}</p>
+          <p className="creator-bio">{profile.bio ? <Linkified text={profile.bio} /> : "This creator hasn’t added a bio yet."}</p>
           <div className="creator-stats">
             <Link href={`/u/${profile.username}/followers`}><strong>{followers.count ?? 0}</strong> Followers</Link>
             <Link href={`/u/${profile.username}/following`}><strong>{following.count ?? 0}</strong> Following</Link>

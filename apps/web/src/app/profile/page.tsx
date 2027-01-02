@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
-import { ProfileForm } from "./profile-form";
+import Link from "next/link";
+import { Linkified } from "@/components/linkified";
+import { EditProfile } from "./edit-profile";
 
 async function ProfileContent() {
   if (!isSupabaseConfigured()) {
@@ -19,23 +21,24 @@ async function ProfileContent() {
   }
 
   const displayName = profile?.display_name || "Your profile";
-  const initials = (profile?.display_name || profile?.username || user.email || "B").slice(0, 1).toUpperCase();
+  const initials = profile?.display_name || profile?.username || user.email || "B";
+  const initial = Array.from<string>(initials)[0].toUpperCase();
   return (
     <section>
       <span className="eyebrow">Your corner of BRX Live</span>
       <h1 className="page-heading">Profile</h1>
       <div className="profile-header">
-        <div className="avatar">{profile?.avatar_url ? <Image src={profile.avatar_url} alt={`${displayName} avatar`} fill sizes="76px" unoptimized /> : initials}</div>
+        <div className="avatar">{profile?.avatar_url ? <Image src={profile.avatar_url} alt={`${displayName} avatar`} fill sizes="76px" unoptimized /> : initial}</div>
         <div><h1>{displayName}</h1><p>{profile?.username ? `@${profile.username}` : "Choose a username to make your profile easy to find."}</p></div>
+        <EditProfile username={profile?.username ?? ""} displayName={profile?.display_name ?? ""} bio={profile?.bio ?? ""} />
       </div>
-      <div className="profile-grid">
+      <div>
         <div className="profile-view">
           <span className="eyebrow">About</span>
           <h2>{profile?.display_name || profile?.username || "Your BRX Live profile"}</h2>
-          <p className="profile-bio">{profile?.bio || "No bio yet. Add a few words so your community can get to know you."}</p>
-          <div className="profile-meta">{user.email}</div>
+          <p className="profile-bio">{profile?.bio ? <Linkified text={profile.bio} /> : "No bio yet. Add a few words so your community can get to know you."}</p>
+          <div className="profile-meta">{user.email}{profile?.username && <> · <Link className="text-link" href={`/u/${profile.username}`}>Public profile</Link> · <Link className="text-link" href={`/u/${profile.username}/followers`}>Followers</Link> · <Link className="text-link" href={`/u/${profile.username}/following`}>Following</Link></>}</div>
         </div>
-        <ProfileForm username={profile?.username ?? ""} displayName={profile?.display_name ?? ""} bio={profile?.bio ?? ""} />
       </div>
     </section>
   );
