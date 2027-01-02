@@ -7,22 +7,22 @@ import { supabase, type Profile } from '@/lib/supabase';
 export default function Explore() {
   const [query, setQuery] = useState('');
   const [creators, setCreators] = useState<Profile[]>([]);
-  const [liveIds, setLiveIds] = useState<string[]>([]);
+  const [live, setLive] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     const term = query.trim().replace(/^@/, '');
-    const [list, live] = await Promise.all([
+    const [list, streams] = await Promise.all([
       term.length >= 2
         ? supabase.rpc('search_public_creators', { p_query: term, p_limit: 30, p_offset: 0 })
         : supabase.rpc('list_public_creators', { p_limit: 30, p_offset: 0 }),
-      supabase.from('streams').select('host_id').eq('status', 'live'),
+      supabase.from('streams').select('id,host_id').eq('status', 'live'),
     ]);
     setError(list.error ? 'Creators couldn’t be loaded. Pull down to try again.' : '');
     setCreators((list.data ?? []) as Profile[]);
-    setLiveIds((live.data ?? []).map((row) => row.host_id as string));
+    setLive(Object.fromEntries((streams.data ?? []).map((row) => [row.host_id as string, row.id as string])));
     setLoading(false);
   }, [query]);
 
@@ -52,7 +52,11 @@ export default function Explore() {
             <Text style={styles.heading}>{item.display_name || `@${item.username}`}</Text>
             <Text style={styles.muted}>@{item.username}</Text>
           </View>
-          {liveIds.includes(item.id) ? <Text style={{ color: colors.accent, fontWeight: '800' }}>● LIVE</Text> : null}
+          {live[item.id] ? (
+            <Pressable onPress={() => router.push({ pathname: '/live/[streamId]', params: { streamId: live[item.id] } })} style={styles.button}>
+              <Text style={styles.buttonText}>● Watch</Text>
+            </Pressable>
+          ) : null}
         </Pressable>
       )}
     />
