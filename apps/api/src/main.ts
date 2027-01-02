@@ -9,7 +9,7 @@ async function bootstrap() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
   const config = app.get(ConfigService);
-  app.enableCors({ origin: config.getOrThrow<string>('WEB_ORIGIN'), methods: ['GET', 'POST', 'OPTIONS'], allowedHeaders: ['Authorization', 'Content-Type'] });
+  app.enableCors({ origin: config.getOrThrow<string>('WEB_ORIGIN'), methods: ['GET', 'POST', 'DELETE', 'OPTIONS'], allowedHeaders: ['Authorization', 'Content-Type'] });
   await app.listen(config.getOrThrow<number>('PORT'));
 }
 await bootstrap();

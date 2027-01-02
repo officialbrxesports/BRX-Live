@@ -1,4 +1,4 @@
-import { ForbiddenException, HttpException, Injectable, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import { randomUUID } from 'node:crypto';
@@ -30,16 +30,14 @@ export class StreamsService implements OnModuleInit, OnModuleDestroy {
     if (error || !data) throw new NotFoundException('Stream not found.');
     return data as StreamRow;
   }
-  private async token(stream: StreamRow, userId: string, isHost: boolean) {
-    const access = new AccessToken(this.config.getOrThrow<string>('LIVEKIT_API_KEY'), this.config.getOrThrow<string>('LIVEKIT_API_SECRET'), { identity: userId, ttl: '10m' });
-    access.addGrant(createStreamGrant(stream.room_name, isHost));
+  private async token(stream: StreamRow, identity: string, canPublish: boolean) {
+    const access = new AccessToken(this.config.getOrThrow<string>('LIVEKIT_API_KEY'), this.config.getOrThrow<string>('LIVEKIT_API_SECRET'), { identity, ttl: '10m' });
+    access.addGrant(createStreamGrant(stream.room_name, canPublish));
     return { url: this.config.getOrThrow<string>('LIVEKIT_URL'), token: await access.toJwt(), stream: { id: stream.id, title: stream.title, hostId: stream.host_id } };
   }
   async start(userId: string, title: string) {
     await this.assertNotBanned(userId);
-    const { data: existing, error } = await this.supabase.client.from('streams').select('id').eq('host_id', userId).eq('status', 'live').limit(1);
-    if (error) throw new UnauthorizedException('Could not verify stream availability.');
-    if (existing?.length) throw new HttpException('You already have a live stream.', 429);
+    await this.endStreamsForUser(userId);
     const id = randomUUID(); const roomName = `brx-${id}`; const now = new Date().toISOString();
     const { data, error: insertError } = await this.supabase.client.from('streams').insert({ id, host_id: userId, title, room_name: roomName, status: 'live', started_at: now, last_heartbeat_at: now }).select('id,host_id,title,status,room_name,started_at,last_heartbeat_at').single();
     if (insertError || !data) throw new UnauthorizedException('Could not start the stream.');
@@ -68,7 +66,7 @@ export class StreamsService implements OnModuleInit, OnModuleDestroy {
       if (error) throw new UnauthorizedException('Could not verify stream access.');
       if (data?.length) throw new ForbiddenException('This stream is unavailable.');
     }
-    return this.token(stream, userId, stream.host_id === userId);
+    return this.token(stream, stream.host_id === userId ? `${userId}#viewer` : userId, false);
   }
   async endFromWebhook(roomName: string) { await this.markEnded(roomName); }
   async endByStaff(streamId: string) {

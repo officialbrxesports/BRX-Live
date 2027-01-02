@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { createClient } from '@/lib/supabase/server';
@@ -7,8 +8,11 @@ import { Suspense } from 'react';
 
 async function GoLiveContent() {
   if (!isSupabaseConfigured()) return <section><h1 className="page-heading">Go live</h1><SetupNotice /></section>;
-  const { data: { user } } = await (await createClient()).auth.getUser();
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=/go-live');
+  const { data: profile } = await supabase.from('profiles').select('username').eq('id', user.id).maybeSingle();
+  if (!profile?.username) return <section><h1 className="page-heading">Choose a username first</h1><p className="lead">Viewers find your stream through your username.</p><Link className="button" href="/profile">Set up profile</Link></section>;
   return <GoLive />;
 }
 

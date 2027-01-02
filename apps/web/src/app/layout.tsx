@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from "next";
 import Link from "next/link";
+import { Brand } from "@/components/brand";
 import { Suspense } from "react";
 import { logout } from "@/app/auth/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -17,9 +18,7 @@ async function Navbar() {
 
   return (
     <header className="topbar">
-      <Link className="brand" href={user ? "/home" : "/login"} aria-label="BRX Live home">
-        <span className="brand-mark">B</span><span>BRX<span className="brand-light">LIVE</span></span>
-      </Link>
+      <Brand href={user ? "/home" : "/login"} />
       <nav className="nav-links" aria-label="Main navigation">
         <Link href="/search">Search</Link>
         <Link href="/explore">Explore</Link>
@@ -42,7 +41,7 @@ async function Navbar() {
 function NavbarFallback() {
   return (
     <header className="topbar">
-      <Link className="brand" href="/login" aria-label="BRX Live home"><span className="brand-mark">B</span><span>BRX<span className="brand-light">LIVE</span></span></Link>
+      <Brand href="/login" />
       <nav className="nav-links" aria-label="Main navigation"><Link href="/search">Search</Link><Link href="/explore">Explore</Link><Link href="/login">Log in</Link><Link className="button button-small" href="/signup">Get started</Link></nav>
     </header>
   );

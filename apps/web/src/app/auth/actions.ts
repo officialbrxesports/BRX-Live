@@ -116,7 +116,7 @@ export async function updateProfile(_state: ActionState, formData: FormData): Pr
     const path = `${user.id}/${randomUUID()}.${extension}`;
     const { error: uploadError } = await supabase.storage.from("avatars").upload(path, avatar, {
       contentType: avatar.type,
-      upsert: true,
+      upsert: false,
     });
     if (uploadError) return { message: uploadError.message, error: true };
     avatarUrl = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
@@ -124,7 +124,7 @@ export async function updateProfile(_state: ActionState, formData: FormData): Pr
 
   const profile = { username: username || null, display_name: displayName || null, bio: bio || null };
   const { error } = await supabase.from("profiles").update({ ...profile, ...(avatarUrl ? { avatar_url: avatarUrl } : {}) }).eq("id", user.id);
-  if (error) return { message: error.message, error: true };
+  if (error) return { message: error.code === "23505" ? "That username is already taken." : error.message, error: true };
   revalidatePath("/profile");
   revalidatePath("/home");
   return { message: "Profile saved." };
