@@ -24,6 +24,7 @@ export async function updateSession(request: NextRequest) {
   const isProtected = request.nextUrl.pathname.startsWith("/home") ||
     request.nextUrl.pathname.startsWith("/profile") ||
     request.nextUrl.pathname.startsWith("/go-live") ||
+    request.nextUrl.pathname.startsWith("/notifications") ||
     request.nextUrl.pathname.startsWith("/live/");
 
   if (isProtected && !user) {

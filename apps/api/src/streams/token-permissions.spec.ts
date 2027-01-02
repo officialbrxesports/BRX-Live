@@ -10,7 +10,7 @@ describe('LiveKit stream grants', () => {
       canSubscribe: true,
       canPublish: true,
       canPublishData: true,
-      canPublishSources: [TrackSource.CAMERA, TrackSource.MICROPHONE],
+      canPublishSources: [TrackSource.CAMERA, TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO],
     });
   });
 

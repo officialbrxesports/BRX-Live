@@ -1,11 +1,13 @@
 import { createClient } from '@/lib/supabase/client';
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || 'http://localhost:4000';
+const configuredUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || 'http://localhost:4000';
+// A phone opening the site by the PC's IP must call the API on that same IP.
+const apiBase = () => typeof window === 'undefined' ? configuredUrl : configuredUrl.replace('//localhost', `//${window.location.hostname}`);
 
 export async function apiRequest<T>(path: string, body?: unknown, method: 'GET' | 'POST' | 'DELETE' = 'POST'): Promise<T> {
   const { data: { session } } = await createClient().auth.getSession();
   if (!session?.access_token) throw new Error('Sign in to access live streaming.');
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await fetch(`${apiBase()}${path}`, {
     method,
     headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),

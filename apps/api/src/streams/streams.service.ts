@@ -41,7 +41,19 @@ export class StreamsService implements OnModuleInit, OnModuleDestroy {
     const id = randomUUID(); const roomName = `brx-${id}`; const now = new Date().toISOString();
     const { data, error: insertError } = await this.supabase.client.from('streams').insert({ id, host_id: userId, title, room_name: roomName, status: 'live', started_at: now, last_heartbeat_at: now }).select('id,host_id,title,status,room_name,started_at,last_heartbeat_at').single();
     if (insertError || !data) throw new UnauthorizedException('Could not start the stream.');
+    void this.notifyFollowers(userId, id, title).catch(() => undefined);
     try { return await this.token(data as StreamRow, userId, true); } catch (error) { await this.markEnded(roomName); throw error; }
+  }
+  private async notifyFollowers(hostId: string, streamId: string, title: string) {
+    // At most one alert per creator every 10 minutes, so restarts do not spam followers.
+    const since = new Date(Date.now() - 600_000).toISOString();
+    const { data: recent } = await this.supabase.client.from('notifications').select('id').eq('type', 'live').eq('data->>hostId', hostId).gt('created_at', since).limit(1);
+    if (recent?.length) return;
+    const { data: host } = await this.supabase.client.from('profiles').select('username,display_name').eq('id', hostId).maybeSingle();
+    const { data: followers } = await this.supabase.client.from('follows').select('follower_id').eq('following_id', hostId).limit(1000);
+    if (!followers?.length) return;
+    const hostName = host?.display_name || host?.username || 'A creator';
+    await this.supabase.client.from('notifications').insert(followers.map((row) => ({ user_id: row.follower_id, type: 'live', data: { hostId, streamId, title, hostName } })));
   }
   async end(userId: string, id: string) {
     const stream = await this.getStream(id);

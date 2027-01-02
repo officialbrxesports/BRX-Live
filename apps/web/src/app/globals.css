@@ -214,3 +214,6 @@ audio { display: none; }
   .creator-card-link { padding: 0 9px; }
   .pagination { flex-wrap: wrap; justify-content: center; }
 }
+
+.watch-video, .live-preview { object-fit: contain; }
+@media (max-width: 760px) { .topbar { flex-wrap: wrap; padding: 10px 0; } .nav-links { flex-wrap: wrap; } }

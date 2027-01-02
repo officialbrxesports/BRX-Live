@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 async function Navbar() {
   const configured = isSupabaseConfigured();
   const user = configured ? (await (await createClient()).auth.getUser()).data.user : null;
+  const unread = user ? (await (await createClient()).from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null)).count ?? 0 : 0;
 
   return (
     <header className="topbar">
@@ -27,6 +28,7 @@ async function Navbar() {
             <Link href="/home">Home</Link>
             <Link href="/go-live">Go live</Link>
             <Link href="/profile">Profile</Link>
+            <Link href="/notifications">Alerts{unread > 0 ? ` (${unread})` : ""}</Link>
             <span className="nav-email">{user.email}</span>
             <form action={logout}><button className="button button-quiet button-small" type="submit">Log out</button></form>
           </>
